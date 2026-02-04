@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Store Manager - Learn Finance Through Gameplay</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            overflow: hidden;
+            background-color: #1a1a1a;
+        }
+
+        #gameContainer {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+        }
+
+        #canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        .hud {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            color: #00ff00;
+            font-family: 'Courier New', monospace;
+            font-size: 16px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 15px;
+            border: 2px solid #00ff00;
+            border-radius: 5px;
+            z-index: 10;
+            min-width: 250px;
+        }
+
+        .hud-item {
+            margin: 8px 0;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .label {
+            font-weight: bold;
+        }
+
+        .value {
+            color: #ffff00;
+        }
+
+        .money-positive {
+            color: #00ff00;
+        }
+
+        .money-negative {
+            color: #ff0000;
+        }
+
+        .inventory-panel {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            color: #00ff00;
+            font-family: 'Courier New', monospace;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 15px;
+            border: 2px solid #00ff00;
+            border-radius: 5px;
+            z-index: 10;
+            max-width: 300px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .inventory-title {
+            font-weight: bold;
+            margin-bottom: 10px;
+            text-decoration: underline;
+        }
+
+        .inventory-item {
+            margin: 5px 0;
+            padding: 5px;
+            background: rgba(0, 255, 0, 0.1);
+            border-radius: 3px;
+        }
+
+        .info-panel {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            color: #00ff00;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 15px;
+            border: 2px solid #00ff00;
+            border-radius: 5px;
+            z-index: 10;
+            max-width: 300px;
+        }
+
+        .info-title {
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .instruction {
+            margin: 5px 0;
+            font-size: 13px;
+            color: #aaffaa;
+        }
+
+        .notification {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            color: white;
+            background: rgba(0, 0, 0, 0.9);
+            padding: 15px;
+            border: 2px solid #ff6600;
+            border-radius: 5px;
+            z-index: 10;
+            max-width: 300px;
+            font-size: 14px;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .game-over {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.95);
+            color: #ff0000;
+            padding: 40px;
+            border: 3px solid #ff0000;
+            border-radius: 10px;
+            text-align: center;
+            z-index: 100;
+            font-size: 24px;
+            display: none;
+            font-family: 'Courier New', monospace;
+        }
+
+        .game-over h1 {
+            margin-bottom: 20px;
+            font-size: 36px;
+        }
+
+        .game-over p {
+            margin: 10px 0;
+        }
+
+        .game-over button {
+            margin-top: 20px;
+            padding: 10px 20px;
+            font-size: 16px;
+            background: #ff0000;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .game-over button:hover {
+            background: #ff3333;
+        }
+
+        .pricing-panel {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.95);
+            color: #00ff00;
+            padding: 30px;
+            border: 3px solid #00ff00;
+            border-radius: 10px;
+            z-index: 100;
+            font-family: 'Courier New', monospace;
+            display: none;
+            max-height: 80vh;
+            overflow-y: auto;
+            max-width: 500px;
+        }
+
+        .pricing-panel h2 {
+            margin-bottom: 20px;
+            font-size: 24px;
+        }
+
+        .price-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 15px 0;
+            padding: 10px;
+            border: 1px solid #00ff00;
+            border-radius: 5px;
+        }
+
+        .price-item-name {
+            flex: 1;
+        }
+
+        .price-item-info {
+            margin: 5px 0;
+            font-size: 12px;
+            color: #aaffaa;
+        }
+
+        .price-controls {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .price-input {
+            width: 80px;
+            padding: 5px;
+            background: #1a1a1a;
+            border: 1px solid #00ff00;
+            color: #00ff00;
+            border-radius: 3px;
+            font-family: 'Courier New', monospace;
+        }
+
+        .price-button {
+            padding: 5px 10px;
+            background: #00ff00;
+            color: #000000;
+            border: none;
+            border-radius: 3px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .price-button:hover {
+            background: #00cc00;
+        }
+
+        .close-pricing {
+            margin-top: 20px;
+            padding: 10px 20px;
+            background: #ff0000;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            width: 100%;
+        }
+
+        .close-pricing:hover {
+            background: #ff3333;
+        }
+
+        .customer-feedback {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            color: white;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            pointer-events: none;
+            animation: fadeOut 2s forwards;
+        }
+
+        @keyframes fadeOut {
+            0% {
+                opacity: 1;
+                transform: translateY(-50%);
+            }
+            100% {
+                opacity: 0;
+                transform: translateY(-100%);
+            }
+        }
+
+        .inspection-alert {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(20, 20, 20, 0.98);
+            color: #ff6600;
+            padding: 30px;
+            border: 3px solid #ff6600;
+            border-radius: 10px;
+            z-index: 100;
+            font-family: 'Courier New', monospace;
+            text-align: center;
+            font-size: 20px;
+            animation: slideDown 0.5s ease;
+        }
+
+        @keyframes slideDown {
+            from {
+                transform: translate(-50%, -150%);
+                opacity: 0;
+            }
+            to {
+                transform: translate(-50%, -50%);
+                opacity: 1;
+            }
+        }
+
+        .inspection-report {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.95);
+            color: #00ff00;
+            padding: 30px;
+            border: 3px solid #ff0000;
+            border-radius: 10px;
+            z-index: 100;
+            font-family: 'Courier New', monospace;
+            display: none;
+            max-width: 600px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .inspection-report h2 {
+            color: #ff0000;
+            margin-bottom: 20px;
+            font-size: 28px;
+        }
+
+        .inspection-score {
+            font-size: 24px;
+            margin: 15px 0;
+            padding: 10px;
+            border: 2px solid #ff0000;
+            border-radius: 5px;
+        }
+
+        .inspection-passed {
+            color: #00ff00;
+        }
+
+        .inspection-failed {
+            color: #ff0000;
+        }
+
+        .inspection-details {
+            margin: 15px 0;
+            text-align: left;
+            padding: 10px;
+            background: rgba(255, 102, 0, 0.1);
+            border-left: 3px solid #ff6600;
+        }
+
+        .close-inspection {
+            margin-top: 20px;
+            padding: 10px 20px;
+            background: #ff6600;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        .close-inspection:hover {
+            background: #ff8833;
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="canvas"></canvas>
+        
+        <div class="hud">
+            <div class="hud-item">
+                <span class="label">Day:</span>
+                <span class="value" id="dayDisplay">1</span>
+            </div>
+            <div class="hud-item">
+                <span class="label">Money:</span>
+                <span class="value" id="moneyDisplay">$1000</span>
+            </div>
+            <div class="hud-item">
+                <span class="label">Daily Sales:</span>
+                <span class="value" id="salesDisplay">$0</span>
+            </div>
+            <div class="hud-item">
+                <span class="label">Reputation:</span>
+                <span class="value" id="reputationDisplay">50%</span>
+            </div>
+            <div class="hud-item">
+                <span class="label">Stock Level:</span>
+                <span class="value" id="stockDisplay">50</span>
+            </div>
+            <div class="hud-item">
+                <span class="label">Cleanliness:</span>
+                <span class="value" id="cleanlinessDisplay">100%</span>
+            </div>
+        </div>
+
+        <div class="inventory-panel">
+            <div class="inventory-title">📦 Inventory</div>
+            <div id="inventoryList">
+                <div class="instruction">Empty inventory</div>
+            </div>
+        </div>
+
+        <div class="info-panel">
+            <div class="info-title">📖 Controls</div>
+            <div class="instruction">W/A/S/D or Arrow Keys - Move</div>
+            <div class="instruction">Space - Jump</div>
+            <div class="instruction">Mouse - Look Around</div>
+            <div class="instruction">Click Item - Pick Up/Use</div>
+            <div class="instruction">E - Place Item</div>
+            <div class="instruction">Number Keys - Select Item</div>
+            <div class="instruction">P - Open Pricing Menu</div>
+        </div>
+
+        <div class="notification" id="notification" style="display: none;"></div>
+        <div class="game-over" id="gameOverScreen"></div>
+        <div class="pricing-panel" id="pricingPanel"></div>
+        <div class="inspection-alert" id="inspectionAlert" style="display: none;"></div>
+        <div class="inspection-report" id="inspectionReport"></div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="game.js"></script>
+</body>
+</html>
